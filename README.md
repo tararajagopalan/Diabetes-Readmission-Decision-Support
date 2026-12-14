@@ -79,17 +79,14 @@ All three models perform similarly (AUC ≈ 0.65), which suggests the data, not 
 
 ---
 
-## Limitations & Next Steps
+## Limitations & Future Work
 
-We're keeping this section candid on purpose:
 
 - **Clinical fit vs. rule compliance.** Automated checks mostly measure whether the agent follows its rules. Manual review found false missing-data flags and recommendations that weren't always clinically appropriate. Next step: compare the grounded agent against a simple rules-based system and an ungrounded LLM on the same patients.
-- **Agent 1 and Agent 2 are not yet connected.** Agent 2 does not use Agent 1's recommendations. Integrating them into one workflow is the main next step.
-- **Fairness.** The risk model's recall varies by age group (about 23% for ages 30–40 vs. 52% for ages 80–90). Removing demographics from the agent's prompt does not remove bias already present in the risk scores.
-- **Simulated benefits.** Follow-up risk reductions are assumptions, so allocation results should be read as simulations.
-- **Calibration.** Platt scaling brought the mean predicted risk close to the base rate, but per-patient calibration still needs a reliability plot or Brier score.
-- **Known code issues to fix:** risk-score file naming between the training notebook and Agent 2; handling of `None` responses after API retries in Agent 1; checking solver status before reading PuLP results.
-
+- **Connecting the Agents.** Agent 1 and Agent 2 currently run independently. Feeding Agent 1's recommendations into Agent 2's allocation would create one end-to-end decision-support workflow.
+- **Fairness.** Model recall varies by age group (about 23% for ages 30–40 vs. 52% for ages 80–90). Future work would test whether risk-based allocation leads to consistent gaps in care, and whether minimum-access rules help.
+- **Simulated benefits.** Follow-up risk reductions are assumptions, since the dataset has no intervention outcomes, so allocation results are simulations.
+- **Calibration.** Platt scaling aligned the mean predicted risk with the base rate. A reliability plot or Brier score would further validate per-patient probabilities.
 ---
 
 ## Repository Structure
