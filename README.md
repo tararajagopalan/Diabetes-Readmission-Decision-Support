@@ -1,20 +1,24 @@
-Diabetes Readmission Decision-Support System
+# Diabetes Readmission Decision-Support System
 
 An LLM-based decision-support prototype that turns 30-day hospital readmission risk for diabetic patients into evidence-grounded care recommendations and staffing-aware follow-up plans for physician review.
 
+> **Team project** for AAI-501 (Introduction to AI), University of San Diego, Fall 2026
+> **Authors:** Tara Rajagopalan & Kyle Abaya. Forked from [kyleabaya/FinalProject501](https://github.com/kyleabaya/FinalProject501).
+> **Educational prototype only. Not for clinical use.**
 
-Team project for AAI-501 (Introduction to AI), University of San Diego, Fall 2026 
-Authors: Tara Rajagopalan & Kyle Abaya. 
-Forked from kyleabaya/FinalProject501. Educational prototype only. Not for clinical use.
+---
 
-
-Research Question
+## Research Question
 
 Can an LLM-based decision-support system translate hospital readmission risk into evidence-grounded, operationally feasible interventions that physicians can evaluate and act on?
 
 Diabetic patients face higher readmission risk, and hospitals must allocate limited staff time across many patients. This project is a proof of concept for supporting those decisions.
 
+---
 
+## System Overview
+
+```
 Patient record ──► XGBoost risk model ──► calibrated risk score + relative risk tier
                                                    │
                          ┌─────────────────────────┴─────────────────────────┐
@@ -24,39 +28,73 @@ Patient record ──► XGBoost risk model ──► calibrated risk score + re
               - labels modifiable risk factors                 - PuLP integer program allocates
               - recommends evidence-based interventions          follow-ups under a staff-hour budget
               - returns structured JSON for physician review
-1) XGBoost risk model. Predicts each patient's relative 30-day readmission risk. Scores are Platt-calibrated and converted to percentile-based tiers: Low (≤40th), Moderate (40th–80th), High (≥80th).
+```
 
-2) Agent 1, recommendation agent (Gemini 3.5 Flash Lite). Reads 22 patient features plus the risk tier. It is grounded with two reference tables:
-a variable classification table that labels features as modifiable or not, so labels stay consistent across patients
-an evidence table of five interventions (E1–E5) drawn from Rubin & Shah (2021), so the agent only recommends evidence-backed options
-* Demographics and payer information are excluded from the agent's reasoning. The agent returns structured JSON.
+1. **XGBoost risk model.** Predicts each patient's relative 30-day readmission risk. Scores are Platt-calibrated and converted to percentile-based tiers: Low (≤40th), Moderate (40th–80th), High (≥80th).
+2. **Agent 1, recommendation agent (Gemini 3.5 Flash Lite).** Reads 22 patient features plus the risk tier. It is grounded with two reference tables:
+   - a **variable classification table** that labels features as modifiable or not, so labels stay consistent across patients
+   - an **evidence table** of five interventions (E1–E5) drawn from Rubin & Shah (2021), so the agent only recommends evidence-backed options
 
-3) Agent 2, follow-up allocation. Plans at most one follow-up per patient (phone call, pharmacist review, or home visit) under a fixed staff-hour budget.
-A binary integer program in PuLP maximizes total expected risk reduction, compared against a rank-by-risk baseline and an LLM-chosen plan. The risk reductions are simulated assumptions, because the dataset has no intervention outcomes.
+   Demographics and payer information are excluded from the agent's reasoning. The agent returns structured JSON.
+3. **Agent 2, follow-up allocation.** Plans at most one follow-up per patient (phone call, pharmacist review, or home visit) under a fixed staff-hour budget. A binary integer program in PuLP maximizes total expected risk reduction, compared against a rank-by-risk baseline and an LLM-chosen plan. *The risk reductions are simulated assumptions, because the dataset has no intervention outcomes.*
 
+---
 
+## Data
 
+**Source:** [Diabetes 130-US Hospitals for Years 1999–2008](https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008) (Strack et al., 2014), UCI Machine Learning Repository.
 
+**Preparation:**
+- Started with 101,766 encounters and 50 columns. Treated `?` as missing.
+- Removed 2,423 expired and hospice discharges, since those patients cannot be readmitted.
+- Kept each patient's **first encounter only**, leaving **69,987 patients**. This prevents the same patient from appearing in both train and test sets (leakage).
+- Built a binary target `readmit_30` (readmitted within 30 days). The positive rate is 8.98%, so the classes are imbalanced.
+- Dropped `weight`, which was 97% missing. Grouped ICD-9 diagnosis codes into clinical categories using CMS guidelines, and bucketed admission, discharge, and specialty IDs.
+- Created hidden missing-data flags (A1C, glucose, discharge, specialty) to use as ground truth when evaluating Agent 1.
+- Used a **stratified 80/20 split** (`random_state=42`) with 55,989 train and 13,998 test patients. Two aligned versions of the data: readable text for Agent 1 (`X_train.csv`, `X_test.csv`) and 118 numeric features for XGBoost (`X_train_model.csv`, `X_test_model.csv`).
 
-Data
+---
 
-Source: Diabetes 130-US Hospitals for Years 1999–2008 (Strack et al., 2014), UCI Machine Learning Repository.
+## Results
 
-Preparation:
+### Risk model (13,998-patient test set)
 
-* Started with 101,766 encounters and 50 columns. Treated ? as missing.
-* Removed 2,423 expired and hospice discharges, since those patients cannot be readmitted.
-* Kept each patient's first encounter only, leaving 69,987 patients. This prevents the same patient from appearing in both train and test sets (leakage).
-* Built a binary target readmit_30 (readmitted within 30 days). The positive rate is 8.98%, so the classes are imbalanced.
-* Dropped weight, which was 97% missing. Grouped ICD-9 diagnosis codes into clinical categories using CMS guidelines, and bucketed admission, discharge, and specialty IDs.
-* Created hidden missing-data flags (A1C, glucose, discharge, specialty) to use as ground truth when evaluating Agent 1.
-* Used a stratified 80/20 split (random_state=42) with 55,989 train and 13,998 test patients. Two aligned versions of the data: readable text for Agent 1 (X_train.csv, X_test.csv) and 118 numeric features for XGBoost (X_train_model.csv, X_test_model.csv).
+| Metric | XGBoost | Logistic Regression | Random Forest |
+|---|---|---|---|
+| Test AUC | 0.649 | 0.644 | 0.653 |
+| Recall | 0.385 | 0.442 | 0.489 |
+| F1 | 0.247 | 0.226 | 0.230 |
 
+All three models perform similarly (AUC ≈ 0.65), which suggests the data, not the model type, limits performance.
 
+### Agent 1 (90 test patients, 30 per risk tier)
 
+| Check | Result |
+|---|---|
+| Recall on truly missing fields | 100% (no missed fields) |
+| Precision on missing-data flags | Specialty flag precision 0.81 (9 false positives) |
+| Valid JSON output | 100% |
+| Correct modifiable/non-modifiable labels | 99.5% |
+| Patients receiving 1–3 recommendations | 91.1% (8 low-signal patients received none) |
 
-Repository Structure
+---
 
+## Limitations & Next Steps
+
+We're keeping this section candid on purpose:
+
+- **Clinical fit vs. rule compliance.** Automated checks mostly measure whether the agent follows its rules. Manual review found false missing-data flags and recommendations that weren't always clinically appropriate. Next step: compare the grounded agent against a simple rules-based system and an ungrounded LLM on the same patients.
+- **Agent 1 and Agent 2 are not yet connected.** Agent 2 does not use Agent 1's recommendations. Integrating them into one workflow is the main next step.
+- **Fairness.** The risk model's recall varies by age group (about 23% for ages 30–40 vs. 52% for ages 80–90). Removing demographics from the agent's prompt does not remove bias already present in the risk scores.
+- **Simulated benefits.** Follow-up risk reductions are assumptions, so allocation results should be read as simulations.
+- **Calibration.** Platt scaling brought the mean predicted risk close to the base rate, but per-patient calibration still needs a reliability plot or Brier score.
+- **Known code issues to fix:** risk-score file naming between the training notebook and Agent 2; handling of `None` responses after API retries in Agent 1; checking solver status before reading PuLP results.
+
+---
+
+## Repository Structure
+
+```
 ├── data/                                    # raw + cleaned datasets (X_train.csv, X_test.csv, X_train_model.csv, X_test_model.csv)
 ├── figures/                                 # EDA and evaluation charts
 ├── baseline_notebook/                       # Kaggle XGBoost baseline comparison
@@ -77,31 +115,39 @@ Repository Structure
 ├── fairness_eda_raw.csv                     # EDA output: readmission rates by group
 ├── missing_table.csv                        # EDA output: missing-value summary
 └── readmission_by_modifiable_factor.csv     # EDA output: readmission by modifiable factor
+```
 
+## How to Run
 
+1. **Clone the repo and install dependencies:**
+   ```bash
+   pip install pandas numpy scikit-learn xgboost pulp google-genai
+   ```
+2. **Download the dataset** from the UCI link above and place it in `data/`.
+3. **Set your Gemini API key:**
+   ```bash
+   export GEMINI_API_KEY="your-key-here"
+   ```
+4. **Run the notebooks in this order:**
+   1. `build_cleanedDataset.py.ipynb`: clean the data and create the missing-data flags
+   2. `encode_for_model.ipynb`: build the numeric dataset for XGBoost
+   3. `TrainAndTestSetBuilding.ipynb`: create the matched, stratified train/test splits
+   4. `train_xgboost.ipynb`: train the risk model and save calibrated risk scores
+   5. `Agent1.ipynb`: generate and evaluate recommendations
+   6. `NumRecommendationsCheck.ipynb`: check recommendation counts
+   7. `Agent2.ipynb`: allocate follow-ups under staffing budgets
 
-How to Run
+   `EDA.ipynb`, `EDA_Kyle.ipynb`, and `baseline_notebook/` are exploratory and optional.
 
-1) Clone the repo and install dependencies:
-pip install pandas numpy scikit-learn xgboost pulp google-genai
+---
 
-2) Download the dataset from the UCI link above and place it in data/.
+## Contributions
 
-3) Set your Gemini API key:
-export GEMINI_API_KEY="your-key-here"
+- **Tara Rajagopalan:** data cleaning and train/test split, exploratory data analysis, Agent 1 design (prompting, grounding tables, structured output) and evaluation
+- **Kyle Abaya:** XGBoost risk model, calibration, and Agent 2 (LLM and PuLP follow-up allocation)
 
-4) Run the notebooks in this order:
-  1. build_cleanedDataset.py.ipynb: clean the data and create the missing-data flags
-  2. encode_for_model.ipynb: build the numeric dataset for XGBoost
-  3. TrainAndTestSetBuilding.ipynb: create the matched, stratified train/test splits
-  4. train_xgboost.ipynb: train the risk model and save calibrated risk scores
-  5. Agent1.ipynb: generate and evaluate recommendations
-  6. NumRecommendationsCheck.ipynb: check recommendation counts
-  7. Agent2.ipynb: allocate follow-ups under staffing budgets
+## References
 
-EDA.ipynb, EDA_Kyle.ipynb, and baseline_notebook/ are exploratory and optional.
-
-References
-  Strack, B., et al. (2014). Impact of HbA1c measurement on hospital readmission rates. BioMed Research International.
-  Rubin, D. J., & Shah, A. A. (2021). Predicting and preventing acute care re-utilization by patients with diabetes. Current Diabetes Reports.
-  Centers for Medicare & Medicaid Services. Hospital Readmissions Reduction Program.
+- Strack, B., et al. (2014). Impact of HbA1c measurement on hospital readmission rates. *BioMed Research International.*
+- Rubin, D. J., & Shah, A. A. (2021). Predicting and preventing acute care re-utilization by patients with diabetes. *Current Diabetes Reports.*
+- Centers for Medicare & Medicaid Services. Hospital Readmissions Reduction Program.
