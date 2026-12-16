@@ -49,7 +49,7 @@ Patient record ──► XGBoost risk model ──► calibrated risk score + re
 - Removed 2,423 expired and hospice discharges, since those patients cannot be readmitted.
 - Kept each patient's **first encounter only**, leaving **69,987 patients**. This prevents the same patient from appearing in both train and test sets (leakage).
 - Built a binary target `readmit_30` (readmitted within 30 days). The positive rate is 8.98%, so the classes are imbalanced.
-- Dropped `weight`, which was 97% missing. Grouped ICD-9 diagnosis codes into clinical categories using CMS guidelines, and bucketed admission, discharge, and specialty IDs.
+- Dropped `weight`, which was 97% missing. Grouped ICD-9 diagnosis codes into clinical categories using CMS guidelines, following the code ranges in Strack et al. (2014). We bucketed admission, discharge, and specialty IDs. 
 - Created hidden missing-data flags (A1C, glucose, discharge, specialty) to use as ground truth when evaluating Agent 1.
 - Used a **stratified 80/20 split** (`random_state=42`) with 55,989 train and 13,998 test patients. Two aligned versions of the data: readable text for Agent 1 (`X_train.csv`, `X_test.csv`) and 118 numeric features for XGBoost (`X_train_model.csv`, `X_test_model.csv`).
 
@@ -82,11 +82,23 @@ All three models perform similarly (AUC ≈ 0.65), which suggests the data, not 
 ## Limitations & Future Work
 
 
-- **Clinical fit vs. rule compliance.** Automated checks mostly measure whether the agent follows its rules. Manual review found false missing-data flags and recommendations that weren't always clinically appropriate. Next step: compare the grounded agent against a simple rules-based system and an ungrounded LLM on the same patients.
-- **Connecting the Agents.** Agent 1 and Agent 2 currently run independently. Feeding Agent 1's recommendations into Agent 2's allocation would create one end-to-end decision-support workflow.
-- **Fairness.** Model recall varies by age group (about 23% for ages 30–40 vs. 52% for ages 80–90). Future work would test whether risk-based allocation leads to consistent gaps in care, and whether minimum-access rules help.
+- **Clinical fit vs. rule compliance.** Automated checks mostly measure whether the agent follows its rules. Manual review found false missing-data flags and recommendations that weren't always clinically appropriate. 
+
+    - [ ] Next step: compare the grounded agent against a simple rules-based system and an ungrounded LLM on the same patients.
+
+- **Connecting the Agents.** Agent 1 and Agent 2 currently run independently. 
+
+    - [ ] Next step: Feeding Agent 1's recommendations into Agent 2's allocation would create one end-to-end decision-support workflow.
+
+- **Fairness.** Model recall varies by age group (about 23% for ages 30–40 vs. 52% for ages 80–90). 
+
+    - [ ] Next step: Future work would test whether risk-based allocation leads to consistent gaps in care, and whether minimum-access rules help.
+   
 - **Simulated benefits.** Follow-up risk reductions are assumptions, since the dataset has no intervention outcomes, so allocation results are simulations.
-- **Calibration.** Platt scaling aligned the mean predicted risk with the base rate. A reliability plot or Brier score would further validate per-patient probabilities.
+
+- **Calibration.** Platt scaling aligned the mean predicted risk with the base rate. 
+
+    - [ ] Next step: A reliability plot or Brier score would further validate per-patient probabilities.
 ---
 
 ## Repository Structure
@@ -118,19 +130,22 @@ All three models perform similarly (AUC ≈ 0.65), which suggests the data, not 
 
 1. **Clone the repo and install dependencies:**
    ```bash
-   pip install pandas numpy scikit-learn xgboost pulp google-genai
+   pip install pandas numpy scikit-learn xgboost pulp google-genai python-dotenv openpyxl matplotlib
    ```
-2. **Download the dataset** from the UCI link above and place it in `data/`.
+2. **Original Dataset Location:** The original dataset can be found from the UCI link above. The original dataset is called 
+"diabetic_data.csv" and the code mappings are found in "IDS_mapping.csv". The original dataset and code mapping data file
+are located in the /data folder. 
+
 3. **Set your Gemini API key:**
-   ```bash
-   export GEMINI_API_KEY="your-key-here"
-   ```
+   Create a .env file in the project root containing 'GEMINI_API_KEY=your-key-here'. It's already in .gitignore. 
+
 4. **Run the notebooks in this order:**
    1. `build_cleanedDataset.py.ipynb`: clean the data and create the missing-data flags
    2. `encode_for_model.ipynb`: build the numeric dataset for XGBoost
    3. `TrainAndTestSetBuilding.ipynb`: create the matched, stratified train/test splits
    4. `train_xgboost.ipynb`: train the risk model and save calibrated risk scores
-   5. `Agent1.ipynb`: generate and evaluate recommendations
+   5. `Agent1.ipynb`: generate and evaluate recommendations. To reproduce the evaluation without calling the API, 
+   load data/agent1_final_batch.csv 
    6. `NumRecommendationsCheck.ipynb`: check recommendation counts
    7. `Agent2.ipynb`: allocate follow-ups under staffing budgets
 
@@ -146,5 +161,8 @@ All three models perform similarly (AUC ≈ 0.65), which suggests the data, not 
 ## References
 
 - Strack, B., et al. (2014). Impact of HbA1c measurement on hospital readmission rates. *BioMed Research International.*
-- Rubin, D. J., & Shah, A. A. (2021). Predicting and preventing acute care re-utilization by patients with diabetes. *Current Diabetes Reports.*
-- Centers for Medicare & Medicaid Services. Hospital Readmissions Reduction Program.
+- Rubin, D. J., & Shah, A. A. (2021). Predicting and preventing acute care re-utilization by patients with diabetes. https://doi.org/10.1007/s11892-021-01402-7 
+- Centers for Medicare & Medicaid Services (2026). https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/hospital-readmissions-reduction-program-hrrp 
+
+
+
