@@ -121,7 +121,10 @@ All three models perform similarly (AUC ≈ 0.65), which suggests the data, not 
 | Education (E1) recommended without a supporting signal | 14 | **0** |
 | Patients receiving no recommendations | 8 | 9 |
 | Valid JSON output | 100% | 100% |
+| Valid evidence IDs (and names match IDs) | 100% | 100% |
 | Correct modifiable/non-modifiable labels | 99.5% | — |
+
+— = not re-measured for v4.
 
 v3 used 30 patients per risk tier. v4 used the same 90 patients with the no-demographics risk model, which shifted the tiers slightly (28 high, 31 moderate, 31 low).
 
@@ -237,3 +240,4 @@ Key saved outputs in `data/`:
 - Strack, B., DeShazo, J. P., Gennings, C., Olmo, J. L., Ventura, S., Cios, K. J., & Clore, J. N. (2014). Impact of HbA1c measurement on hospital readmission rates: Analysis of 70,000 clinical database patient records. *BioMed Research International, 2014*, 781670. https://doi.org/10.1155/2014/781670
 - Rubin, D. J., & Shah, A. A. (2021). Predicting and preventing acute care re-utilization by patients with diabetes. *Current Diabetes Reports.* https://doi.org/10.1007/s11892-021-01402-7
 - Centers for Medicare & Medicaid Services. (2026). *Hospital Readmissions Reduction Program (HRRP).* https://www.cms.gov/medicare/payment/prospective-payment-systems/acute-inpatient-pps/hospital-readmissions-reduction-program-hrrp
+
