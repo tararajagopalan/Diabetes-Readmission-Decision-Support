@@ -153,6 +153,39 @@ are located in the /data folder.
 
 ---
 
+**Status:** Submitted as a course project (Dec 2026), then extended independently to address instructor feedback. See *December 2026 Update* below.
+
+## December 2026 Update
+
+After submission, I extended the project to address instructor feedback:
+
+- **Connected Agent 1 → Agent 2.** Agent 1's evidence-based recommendations (E1–E5) now define which follow-ups Agent 2 can schedule. Patients with no post-discharge recommendation receive a safety-net phone call option.
+- **Fair allocation comparison.** All methods use the same solver and patients; only the option set changes. A random-restricted control (same number of options per patient as Agent 1, chosen at random) tests whether Agent 1's *choices* add value. Result: Agent 1's choices beat random choices in almost every scenario.
+- **Sensitivity analysis (simulated).** Re-ran the comparison under four assumptions about intervention effects, including effect sizes from the evidence table. The connected system beats a simple "highest risk first" baseline only when phone calls are effective, which the evidence suggests they may not be.
+- **Fairness simulation.** Across 100 simulated discharge groups, only 46–50% of readmitted patients aged 30–40 received follow-up vs 92% of those aged 80–90. Removing race, gender and insurance from the risk model did not close this gap, but a 70% minimum-access rule raised the 30–40 group to 82% at about a 1% cost in expected readmissions prevented.
+- **Grounded vs ungrounded vs rules-based evaluation.** Without the evidence table, ~66% of recommendations fell outside the evidence list, using 109 different intervention names (vs 5 with grounding).
+- **Agent 1 v4.** Fixed issues found in evaluation: specialty false flags 9 → 0, education recommended without a reason 14 → 0; added a discharge-destination rule.
+- **Risk model without demographics.** Removed race, gender and insurance (26 features) to match Agent 1's rules. Test AUC 0.649 → 0.647.
+- **Reproducibility and observability.** Fixed error handling and solver checks; cached LLM outputs; added Langfuse tracing (one trace per patient, tagged with risk tier and prompt version).
+
+## Worked Example: One Patient Through the System
+
+**Patient 104802669**, age 60–70, discharged home.
+
+1. **Record:** A1C >8, insulin dose lowered, diabetes medication changed, 3-day stay.
+2. **Risk model:** 53rd percentile (moderate tier); calibrated 30-day readmission risk 8.2%.
+3. **Agent 1 (grounded):**
+   - Risk factors: A1C >8, insulin down, medication change (all modifiable)
+   - Missing: max_glu_serum (recommends collecting it)
+   - Recommendations: **E5 Pharmacist Coordination** (22 medications and an insulin change), **E1 Inpatient Diabetes Education** (A1C >8 with a medication change), **E3 Multidisciplinary Outpatient Diabetes Clinic** (moderate risk and elevated A1C), each citing its evidence and strength.
+4. **Connection:** E5 → pharmacist review, E3 → home visit (proxy); E1 happens before discharge.
+5. **Agent 2 (PuLP):**
+   - 20 staff hours → not followed (budget went to other patients)
+   - 40 hours → pharmacist review
+   - 60 hours → home visit
+
+This shows how staffing levels change who receives follow-up, and what kind.
+
 ## Contributions
 
 - **Tara Rajagopalan:** data cleaning and train/test split, exploratory data analysis, Agent 1 design (prompting, grounding tables, structured output) and evaluation
