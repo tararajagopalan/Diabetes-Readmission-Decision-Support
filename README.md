@@ -191,7 +191,7 @@ This shows how staffing levels change who receives follow-up, and what kind.
 - **Tara Rajagopalan:** data cleaning and train/test split, exploratory data analysis, Agent 1 design (prompting, grounding tables, structured output) and evaluation
 - **Kyle Abaya:** XGBoost risk model, calibration, and Agent 2 (LLM and PuLP follow-up allocation)
 
-## References
+## References and Sources
 
 - Strack, B., et al. (2014). Impact of HbA1c measurement on hospital readmission rates. *BioMed Research International.*
 - Rubin, D. J., & Shah, A. A. (2021). Predicting and preventing acute care re-utilization by patients with diabetes. https://doi.org/10.1007/s11892-021-01402-7 
