@@ -98,6 +98,13 @@ This shows how staffing levels change who receives follow-up, and what kind.
 
 ---
 
+## Prompt Versions 
+* The full prompt text for each version is saved in `prompts/`:
+`agent1_v3_instructions.txt` (original, used in the grounded vs ungrounded comparison),
+`agent1_v4_instructions.txt` (current, used in the notebook), and
+`agent1_ungrounded_v3_instructions.txt` (v3 without the reference tables).
+
+
 ## Results
 
 ### Risk model (13,998-patient test set)
