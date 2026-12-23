@@ -1,0 +1,13 @@
+hours,method,patients_followed,expected_prevented,high_followed,moderate_followed,low_followed,safety_net_followed
+20.0,baseline,40.0,0.873,28.0,12.0,0.0,11.0
+20.0,unrestricted_pulp,61.0,0.929,28.0,31.0,2.0,16.0
+20.0,agent1_pulp,47.0,0.856,27.0,17.0,3.0,17.0
+20.0,random_pulp (avg),53.65,0.858,26.95,24.0,2.7,14.7
+40.0,baseline,80.0,1.305,28.0,31.0,21.0,21.0
+40.0,unrestricted_pulp,89.0,1.325,28.0,31.0,30.0,22.0
+40.0,agent1_pulp,81.0,1.241,28.0,30.0,23.0,23.0
+40.0,random_pulp (avg),78.9,1.19,28.0,30.8,20.1,20.45
+60.0,baseline,90.0,1.368,28.0,31.0,31.0,23.0
+60.0,unrestricted_pulp,90.0,1.542,28.0,31.0,31.0,23.0
+60.0,agent1_pulp,90.0,1.415,28.0,31.0,31.0,23.0
+60.0,random_pulp (avg),88.75,1.366,28.0,31.0,29.75,22.85
